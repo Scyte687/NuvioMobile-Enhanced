@@ -16,11 +16,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Init MPVKit submodule only
-        # The repo index carries gitlinks (libass-android, vendor/TorrServer,
-        # vendor/quickjs-kt) with no URL in .gitmodules, so a recursive
-        # submodule init fails with git exit 128. iOS only needs MPVKit.
-        run: git submodule update --init --recursive MPVKit
+      - name: Prepare iOS dependencies (Nuvio Engine)
+        # Upstream's own script: inits the MPVKit submodule (path-scoped, so
+        # the broken libass-android gitlink is never touched) and downloads
+        # the prebuilt Nuvio Engine Apple XCFramework (v0.1.7, checksum
+        # pinned) into ../nuvio-engine/platform/apple/, where
+        # composeApp/build.gradle.kts requires it for iOS Full.
+        run: bash scripts/prepare-ios-dependencies.sh
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
