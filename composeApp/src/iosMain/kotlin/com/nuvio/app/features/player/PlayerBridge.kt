@@ -50,6 +50,7 @@ interface NuvioPlayerBridge {
         gamma: Int,
     )
     fun configureAudioOutput(audioOutput: String)
+    fun setAnimeShaderPaths(paths: List<String>)
     fun setNightMode(enabled: Boolean, filter: String, label: String)
     fun isNightModeSupported(): Boolean
     fun setPlaybackSpeed(speed: Float)
