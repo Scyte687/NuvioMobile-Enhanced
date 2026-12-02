@@ -1,0 +1,49 @@
+# Codemagic build for the Anime4K iOS fork (Scyte687/NuvioMobile-Enhanced).
+# Replicates .github/workflows/ios-anime4k.yml step for step, without
+# GitHub's macOS runner queue: unsigned Debug IPA, signed at install time
+# by the device owner's certificates.
+workflows:
+  ios-anime4k:
+    name: iOS Anime4K build
+    instance_type: mac_mini_m2
+    max_build_duration: 180
+    environment:
+      xcode: latest
+      vars:
+        NUVIO_IOS_DISTRIBUTION: full
+    scripts:
+      - name: Use JDK 17 if available
+        script: |
+          if [ -x /usr/libexec/java_home ]; then
+            JH=$(/usr/libexec/java_home -v 17 2>/dev/null || true)
+            if [ -n "$JH" ]; then echo "JAVA_HOME=$JH" >> $CM_ENV; fi
+          fi
+          java -version
+      - name: Prepare iOS dependencies (Nuvio Engine)
+        # Upstream's own script: inits the MPVKit submodule (path-scoped, so
+        # the broken libass-android gitlink is never touched) and downloads
+        # the prebuilt Nuvio Engine Apple XCFramework (v0.1.7, checksum
+        # pinned) into ../nuvio-engine/platform/apple/, where
+        # composeApp/build.gradle.kts requires it for iOS Full.
+        script: |
+          bash scripts/prepare-ios-dependencies.sh
+      - name: Build app for iphoneos (unsigned)
+        script: |
+          xcodebuild \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -sdk iphoneos \
+            -derivedDataPath build/ios-derived \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+      - name: Package unsigned IPA
+        script: |
+          APP_PATH=$(find build/ios-derived/Build/Products/Debug-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "Packaging $APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry Nuvio-Enhanced-Anime4K.ipa Payload
+    artifacts:
+      - Nuvio-Enhanced-Anime4K.ipa
