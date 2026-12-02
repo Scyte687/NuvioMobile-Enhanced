@@ -102,6 +102,19 @@ actual fun PlatformPlayerSurface(
 
     bridge.setExperimentalSinglePrimaryPictureInPictureEnabled(experimentalSinglePrimaryPictureInPictureEnabled)
 
+    LaunchedEffect(
+        bridge,
+        animeContent,
+        playerSettings.androidAnimeUpscaleEnabled,
+        playerSettings.androidAnimeLineSharpenEnabled,
+    ) {
+        val paths = IosAnimeShaders.shaderPaths(
+            upscaleEnabled = animeContent && playerSettings.androidAnimeUpscaleEnabled,
+            lineSharpenEnabled = animeContent && playerSettings.androidAnimeLineSharpenEnabled,
+        )
+        bridge.setAnimeShaderPaths(paths)
+    }
+
     val controller = remember(bridge) {
         object : PlayerEngineController, PlayerSystemControlSource {
             private var lastAppliedVolume: Float? = null

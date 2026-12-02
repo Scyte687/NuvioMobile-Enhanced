@@ -12,6 +12,7 @@ import ComposeApp
 final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
 
     private var playerVC: MPVPlayerViewController?
+    private var animeShaderPaths: [String] = []
     private var hostVC: PlayerHostViewController?
     private var experimentalSinglePrimaryPictureInPictureEnabled = false
     private var keyboardShortcutsEnabled = true
@@ -29,6 +30,7 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
         let vc = MPVPlayerViewController()
         vc.setKeyboardShortcutsEnabled(keyboardShortcutsEnabled)
         vc.setKeyboardShortcutHandler(keyboardShortcutHandler)
+        vc.setAnimeShaderPaths(animeShaderPaths)
         self.playerVC = vc
         return vc
     }
@@ -139,6 +141,11 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
         ensurePlayerViewController().configureAudioOutput(audioOutput: audioOutput)
     }
     func isNightModeSupported() -> Bool { MPVPlayerViewController.nightModeSupported }
+    func setAnimeShaderPaths(paths: [String]) {
+        animeShaderPaths = paths
+        playerVC?.setAnimeShaderPaths(paths)
+    }
+
     func setNightMode(enabled: Bool, filter: String, label: String) {
         ensurePlayerViewController().setNightMode(enabled, filter: (filter: filter, label: label))
     }
@@ -494,6 +501,7 @@ final class MPVPlayerViewController: UIViewController {
     private var lastAudioOutput: String?
     private var nightModeEnabled = false
     private var nightModeFilter: (filter: String, label: String)?
+    private var animeShaderPaths: [String] = []
     private var isNightModeFilterAttached = false
     private var lastResizeMode: Int?
     private var lastVideoZoom: Double?
@@ -918,6 +926,9 @@ final class MPVPlayerViewController: UIViewController {
         setSetupOption("subs-match-os-language", "yes")
         setSetupOption("subs-fallback", "yes")
         setSetupOption("sub-ass-override", "no")
+        if !animeShaderPaths.isEmpty {
+            setSetupOption("glsl-shaders", animeShaderPaths.joined(separator: ":"))
+        }
         configureBundledSubtitleFont()
         setSetupOption("keep-open", "yes")
         setSetupOption("target-colorspace-hint", "yes")
@@ -1741,6 +1752,16 @@ final class MPVPlayerViewController: UIViewController {
         nightModeEnabled = enabled
         nightModeFilter = filter
         applyNightModeFilter()
+    }
+
+    func setAnimeShaderPaths(_ paths: [String]) {
+        animeShaderPaths = paths
+        applyAnimeShaders()
+    }
+
+    private func applyAnimeShaders() {
+        guard let mpv else { return }
+        checkError(mpv_set_property_string(mpv, "glsl-shaders", animeShaderPaths.joined(separator: ":")))
     }
 
     static let nightModeSupported: Bool = {
