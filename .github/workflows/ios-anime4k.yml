@@ -13,10 +13,14 @@ jobs:
   build-ios:
     runs-on: macos-15
     steps:
-      - name: Checkout (with submodules)
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
+
+      - name: Init MPVKit submodule only
+        # The repo index carries gitlinks (libass-android, vendor/TorrServer,
+        # vendor/quickjs-kt) with no URL in .gitmodules, so a recursive
+        # submodule init fails with git exit 128. iOS only needs MPVKit.
+        run: git submodule update --init --recursive MPVKit
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
