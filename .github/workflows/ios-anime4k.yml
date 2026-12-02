@@ -12,6 +12,9 @@ on:
 jobs:
   build-ios:
     runs-on: macos-15
+    # Release hit GitHub's 6 h job limit (run #3, 2026-12-01/02);
+    # Debug compiles far faster. Fail in 3 h instead of 6 if it hangs.
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,7 +43,7 @@ jobs:
           env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
             -project iosApp/iosApp.xcodeproj \
             -scheme iosApp \
-            -configuration Release \
+            -configuration Debug \
             -sdk iphoneos \
             -derivedDataPath build/ios-derived \
             CODE_SIGNING_ALLOWED=NO \
@@ -49,7 +52,7 @@ jobs:
 
       - name: Package unsigned IPA
         run: |
-          APP_PATH=$(find build/ios-derived/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          APP_PATH=$(find build/ios-derived/Build/Products/Debug-iphoneos -maxdepth 1 -name "*.app" | head -1)
           echo "Packaging $APP_PATH"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
